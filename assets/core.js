@@ -1,0 +1,220 @@
+/* Busly core: talks to the Open Bus Stride API (Hasadna, built on the Ministry of Transport open data)
+ * and turns raw timetable rows + live bus positions into "when does it really arrive" and "when do I leave".
+ * Pure functions are exported for the tests in tests/core.test.js. No dependencies. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.BuslyCore = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const BASE = 'https://open-bus-stride-api.hasadna.org.il';
+  const OVERPASS = 'https://overpass-api.de/api/interpreter';
+  const MIN = 60 * 1000;
+
+  /* ---------- geometry ---------- */
+  function distanceM(a, b) {
+    const R = 6371000, rad = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+    const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(s));
+  }
+  // streets are not straight lines: 1.3 is a common detour factor for city walking
+  function walkMinutes(meters, kmh = 4.8) {
+    return Math.max(1, Math.round((meters * 1.3) / ((kmh * 1000) / 60)));
+  }
+
+  /* ---------- text ---------- */
+  // GTFS long name looks like "ת. רכבת/תל אביב יפו<->מסוף רידינג/תל אביב יפו-1#"
+  function destination(longName) {
+    if (!longName) return '';
+    const parts = String(longName).split('<->');
+    let d = (parts[1] || parts[0]).replace(/-\w*#?$/, '').replace(/#$/, '').trim();
+    const [place, city] = d.split('/');
+    return city && place && city.trim() !== place.trim() ? `${place.trim()}, ${city.trim()}` : (place || d).trim();
+  }
+
+  /* ---------- network ---------- */
+  async function getJSON(path, params = {}, { timeout = 15000, signal } = {}) {
+    const url = new URL(BASE + path);
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), timeout);
+    if (signal) signal.addEventListener('abort', () => ctl.abort(), { once: true });
+    try {
+      const res = await fetch(url, { signal: ctl.signal, headers: { accept: 'application/json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } finally { clearTimeout(timer); }
+  }
+
+  const ymd = (d) => new Date(d).toISOString().slice(0, 10);
+
+  // A stop gets a new id every day in GTFS, so we take the last few days and use all of their ids
+  async function findStop(code, now = Date.now()) {
+    const rows = await getJSON('/gtfs_stops/list', {
+      code, date_from: ymd(now - 3 * 24 * 60 * MIN), order_by: 'date desc', limit: 4,
+    });
+    if (!rows.length) return null;
+    const s = rows[0];
+    return { code: s.code, name: s.name, city: s.city, lat: s.lat, lon: s.lon, ids: rows.map((r) => r.id), date: s.date };
+  }
+
+  function toRide(r) {
+    return {
+      rideId: r.gtfs_ride_id,
+      line: r.gtfs_route__route_short_name || '?',
+      lineRef: r.gtfs_route__line_ref,
+      agency: r.gtfs_route__agency_name || '',
+      dest: destination(r.gtfs_route__route_long_name),
+      planned: Date.parse(r.arrival_time),
+      start: Date.parse(r.gtfs_ride__start_time),
+      shapeDist: r.shape_dist_traveled || null,
+      seq: r.stop_sequence,
+    };
+  }
+
+  async function plannedRides(stop, now = Date.now()) {
+    const rows = await getJSON('/gtfs_ride_stops/list', {
+      gtfs_stop_ids: stop.ids.join(','),
+      arrival_time_from: new Date(now - 20 * MIN).toISOString(),
+      arrival_time_to: new Date(now + 120 * MIN).toISOString(),
+      order_by: 'arrival_time asc', limit: 120,
+    }, { timeout: 25000 });
+    const seen = new Set();
+    return rows.map(toRide).filter((r) => (seen.has(r.rideId) ? false : seen.add(r.rideId)));
+  }
+
+  // latest position of every bus on these lines in the last few minutes
+  async function liveVehicles(lineRefs, now = Date.now(), pool = 4) {
+    const out = [], queue = [...new Set(lineRefs)].filter(Boolean);
+    async function worker() {
+      while (queue.length) {
+        const ref = queue.shift();
+        try {
+          const rows = await getJSON('/siri_vehicle_locations/list', {
+            siri_routes__line_ref: ref,
+            recorded_at_time_from: new Date(now - 10 * MIN).toISOString(),
+            order_by: 'recorded_at_time desc', limit: 200,
+          });
+          out.push(...latestPerRide(rows));
+        } catch (e) { /* one line failing should not hide the others */ }
+      }
+    }
+    await Promise.all(Array.from({ length: pool }, worker));
+    return out;
+  }
+
+  function latestPerRide(rows) {
+    const byRide = new Map();
+    for (const r of rows) {
+      const key = r.siri_ride__id ?? r.siri_ride_stop_id;
+      const t = Date.parse(r.recorded_at_time);
+      if (!byRide.has(key) || byRide.get(key).at < t) {
+        byRide.set(key, {
+          at: t, lat: r.lat, lon: r.lon, bearing: r.bearing, velocity: r.velocity,
+          fromStart: r.distance_from_journey_start, lineRef: r.siri_route__line_ref,
+          gtfsRideId: r.siri_ride__gtfs_ride_id, scheduledStart: Date.parse(r.siri_ride__scheduled_start_time),
+          vehicle: r.siri_ride__vehicle_ref,
+        });
+      }
+    }
+    return [...byRide.values()];
+  }
+
+  /* ---------- the "really" part ---------- */
+  // average bus speed including stops and lights: ~19 km/h in town, faster on long intercity stretches
+  function busSpeed(remainingM) {
+    const town = 5.3; // m/s
+    if (remainingM <= 4000) return town;
+    return town + (Math.min(remainingM - 4000, 20000) / 20000) * 4.4;
+  }
+
+  function estimate(ride, veh, stop, now = Date.now()) {
+    let remaining;
+    if (ride.shapeDist && veh.fromStart > 0) remaining = ride.shapeDist - veh.fromStart;
+    else remaining = distanceM(veh, stop) * 1.35;
+    if (remaining < -150) return { passed: true };
+    const meters = Math.max(0, remaining);
+    let eta = veh.at + (meters / busSpeed(meters)) * 1000;
+    if (eta < now) eta = meters < 250 ? now : now + 30 * 1000;
+    return { passed: false, eta, remaining: meters, age: Math.max(0, Math.round((now - veh.at) / 1000)) };
+  }
+
+  function matchVehicle(ride, vehicles) {
+    return vehicles.find((v) => v.gtfsRideId && v.gtfsRideId === ride.rideId)
+      || vehicles.find((v) => String(v.lineRef) === String(ride.lineRef) && Math.abs(v.scheduledStart - ride.start) < 90 * 1000);
+  }
+
+  // merge timetable + live into one board, sorted by when the bus really comes
+  function board(rides, vehicles, stop, now = Date.now()) {
+    const out = [];
+    for (const r of rides) {
+      const v = matchVehicle(r, vehicles);
+      if (v) {
+        const e = estimate(r, v, stop, now);
+        if (e.passed) continue;
+        out.push({ ...r, eta: e.eta, live: true, delay: Math.round((e.eta - r.planned) / MIN), remaining: e.remaining, age: e.age, pos: { lat: v.lat, lon: v.lon, bearing: v.bearing } });
+      } else {
+        // no live signal: trust the timetable, but drop rides that should already have left
+        if (r.planned < now - 2 * MIN) continue;
+        out.push({ ...r, eta: r.planned, live: false, delay: 0 });
+      }
+    }
+    return out.sort((a, b) => a.eta - b.eta);
+  }
+
+  // minutes until you should walk out of the door (negative = already late)
+  function leaveIn(eta, walkMin, bufferMin, now = Date.now()) {
+    return Math.floor((eta - now) / MIN - walkMin - bufferMin);
+  }
+
+  function status(row, walkMin, bufferMin, now = Date.now()) {
+    const arrive = Math.round((row.eta - now) / MIN);
+    const leave = leaveIn(row.eta, walkMin, bufferMin, now);
+    let kind = 'later';
+    if (leave < -bufferMin) kind = 'missed';
+    else if (leave <= 0) kind = 'go';
+    else if (leave <= 3) kind = 'soon';
+    return { arrive: Math.max(0, arrive), leave, kind };
+  }
+
+  /* ---------- nearby stops (OpenStreetMap) ---------- */
+  async function nearbyStops(pos, radius = 600) {
+    const q = `[out:json][timeout:20];node(around:${radius},${pos.lat},${pos.lon})[highway=bus_stop];out 60;`;
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 20000);
+    try {
+      const res = await fetch(OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      return data.elements
+        .filter((e) => e.tags && /^\d{1,6}$/.test(e.tags.ref || ''))
+        .map((e) => ({ code: +e.tags.ref, name: e.tags['name:he'] || e.tags.name || '', nameEn: e.tags['name:en'] || '', lat: e.lat, lon: e.lon, dist: distanceM(pos, e) }))
+        .sort((a, b) => a.dist - b.dist);
+    } finally { clearTimeout(t); }
+  }
+
+  /* ---------- demo data (so everything can be tried any time, even offline) ---------- */
+  function demo(now = Date.now()) {
+    const stop = { code: 21471, name: 'דיזנגוף סנטר', city: 'תל אביב יפו', lat: 32.0754, lon: 34.7752, ids: [0], demo: true };
+    const lines = [
+      ['5', 'מסוף רידינג, תל אביב יפו', 'דן', 6, true, 1], ['61', 'ת. רכבת סבידור מרכז, תל אביב יפו', 'דן', 8, true, 3],
+      ['72', 'מסוף רידינג, תל אביב יפו', 'דן', 11, false, 0], ['5', 'מסוף רידינג, תל אביב יפו', 'דן', 14, true, -1],
+      ['189', 'קניון עזריאלי, תל אביב יפו', 'דן', 18, true, 4], ['13', 'ת. מרכזית חדשה, תל אביב יפו', 'דן', 24, false, 0],
+      ['61', 'ת. רכבת סבידור מרכז, תל אביב יפו', 'דן', 31, false, 0], ['72', 'מסוף רידינג, תל אביב יפו', 'דן', 42, false, 0],
+    ];
+    const rows = lines.map(([line, dest, agency, mins, live, delay], i) => {
+      const eta = now + mins * MIN;
+      const back = (mins / 60) * 0.11;
+      return {
+        rideId: 900 + i, line, lineRef: 100 + i, agency, dest, planned: eta - delay * MIN, start: eta - 30 * MIN,
+        eta, live, delay, age: live ? 40 + i * 7 : undefined, remaining: live ? mins * 320 : undefined,
+        pos: live ? { lat: stop.lat - back * Math.cos(i), lon: stop.lon - back * Math.sin(i + 1) * 0.7, bearing: 30 * i } : undefined,
+      };
+    });
+    return { stop, rows };
+  }
+
+  return { BASE, distanceM, walkMinutes, destination, findStop, plannedRides, liveVehicles, latestPerRide, busSpeed, estimate, matchVehicle, board, leaveIn, status, nearbyStops, demo, getJSON };
+});
