@@ -65,3 +65,27 @@ html[data-theme="dark"] .line-b{ background:var(--sky-m); color:var(--navy) }
 .map{ margin-top:14px }
 .pin{ background:none!important; border:0!important } .pin span{ display:grid; place-items:center; width:34px; height:34px; border-radius:50% 50% 50% 4px; transform:rotate(-45deg); background:#fff; border:3px solid var(--c); box-shadow:0 6px 14px rgba(27,45,92,.3); font-size:16px }
 .bus-pin{ background:none!important; border:0!important } .bus-pin span{ display:grid; place-items:center; width:36px; height:26px; border-radius:9px; background:#1b2d5c; color:#fff; font:700 13px Rubik,sans-serif; border:2px solid #7cc4ef; box-shadow:0 4px 10px rgba(27,45,92,.35) }
+
+/* =========================================================
+   Busly · its own look (palette, type, shapes, motion)
+   ========================================================= */
+:root{ --navy:#102a4c; --navy-2:#1d4f8f; --sky:#5aaeff; --sky-d:#1b6ac7; --sky-m:#d6e9ff; --sky-l:#eef6ff; --teal:#a8500a; --mint:#ffe5cc; --mint-d:#a8500a; --sand:#daf4e9; --sand-d:#147a54; --coral:#c33535; --coral-l:#ffe0e0; --lilac:#daf4e9; --lilac-d:#147a54; --blush:#ffe0e0; --blush-d:#c33535; --bg:#f5f8fc; --bg2:#e8eff8; --ink:#102a4c; --muted:#56698a; --line:#dae4f1; --line-2:#c0d2e8; --grad:linear-gradient(120deg,#bcdcff,#ffd6ad,#c5efdc); --grad-2:linear-gradient(120deg,#5aaeff,#ff9f4a,#4fcc97,#5aaeff); --fx-bar:linear-gradient(90deg,#5aaeff,#ff9f4a,#4fcc97,#5aaeff); --press:0 4px 0 #a9c9ef }
+:root{ --font:"Heebo",system-ui,sans-serif; --head:"Heebo",system-ui,sans-serif; --r:14px; --r-sm:10px }
+html[data-theme="dark"]{ --navy:#eef5ff; --navy-2:#a9cbff; --sky:#79bcff; --sky-d:#79bcff; --sky-m:#173765; --sky-l:#0f2544; --teal:#ffae66; --mint:#3f2812; --mint-d:#ffae66; --sand:#123a2b; --sand-d:#72dcae; --coral:#ff9a9a; --coral-l:#442022; --lilac:#123a2b; --lilac-d:#72dcae; --blush:#442022; --blush-d:#ff9a9a; --bg:#0b1627; --bg2:#0f1d33; --ink:#eef5ff; --muted:#9db0cc; --line:#1f3558; --line-2:#29466f; --grad:linear-gradient(120deg,#3d8be0,#e0823a,#3fb985); --grad-2:linear-gradient(120deg,#5aaeff,#ff9f4a,#4fcc97,#5aaeff); --fx-bar:linear-gradient(90deg,#5aaeff,#ff9f4a,#4fcc97,#5aaeff); --card:rgba(17,33,58,.92); --solid:#13243f }
+.blobs span:nth-child(1){ background:#cfe4ff!important }
+.blobs span:nth-child(2){ background:#ffe0c2!important }
+.blobs span:nth-child(3){ background:#cdf1e2!important }
+.blobs span:nth-child(4){ background:#e4ecf8!important }
+.bg::after{ background:conic-gradient(from 0deg at 50% 50%,#5aaeff33,#ff9f4a33,#4fcc9733,#5aaeff33)!important }
+::selection{ background:#d6e9ff; color:#102a4c }
+
+/* Busly: the street. A route map in the background, a road line under the header, glowing signs */
+.bg{ background-image:radial-gradient(circle,var(--line-2) 2px,transparent 2.5px),linear-gradient(90deg,transparent 49.6%,var(--line) 49.6% 50.4%,transparent 50.4%)!important;
+  background-size:120px 120px,120px 120px!important }
+.topbar{ border-bottom:0!important }
+.topbar::after{ content:""; position:absolute; inset-inline:0; bottom:-3px; height:3px; pointer-events:none;
+  background:repeating-linear-gradient(90deg,var(--mint-d) 0 22px,transparent 22px 40px); animation:bs-road 1.6s linear infinite; opacity:.75 }
+@keyframes bs-road{ to{ background-position:40px 0 } }
+html[dir="rtl"] .topbar::after{ animation-direction:reverse }
+h1,h2,h3{ font-weight:900; letter-spacing:-.015em }
+.stat b,.stat strong,.eta,.mins{ font-variant-numeric:tabular-nums; text-shadow:0 0 14px color-mix(in srgb,var(--mint-d) 35%,transparent) }
