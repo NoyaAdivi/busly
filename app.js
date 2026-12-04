@@ -4,7 +4,7 @@
   'use strict';
   const K = () => window.Core;
   const B = () => window.BuslyCore;
-  let favs = [], stop = null, rows = [], loading = false, err = '', updated = 0, offline = false, timer = 0, tick = 0;
+  let favs = [], stop = null, rows = [], loading = false, err = '', updated = 0, offline = false, syncing = false, timer = 0, tick = 0;
   let walk = null, near = [], nearState = 'idle', me = null, set = { buffer: 2, speed: 4.8 }, alarms = [], map = null, line = 'all';
 
   const save = () => { K().store.set('favs', favs); K().store.set('set', set); K().store.set('alarms', alarms); };
@@ -17,13 +17,14 @@
     const { L, go, refresh } = K();
     clearInterval(timer); err = ''; offline = false; line = 'all';
     if (demo) { const d = B().demo(); stop = d.stop; rows = d.rows; updated = Date.now(); walk = null; go('stop'); startTimer(); return; }
-    loading = true; if (!quiet) go('stop'); else refresh();
+    // show the saved timetable at once, then swap in live data when the server answers
+    syncing = fromCache(+code, true); loading = !syncing; if (!quiet) go('stop'); else refresh();
     try {
       const s = await B().findStop(+code);
       if (!s) { err = L(`לא מצאתי תחנה עם המספר ${code}. המספר כתוב על השלט בתחנה.`, `No stop with number ${code}. The number is on the sign at the stop.`); stop = null; }
       else { stop = s; K().store.set('last', s.code); await load(); }
-    } catch (e) { console.warn(e); if (fromCache(+code)) { loading = false; refresh(); startTimer(); return; } err = L('😕 אין כרגע חיבור לשרת המידע של משרד התחבורה. אפשר לנסות שוב או לראות הדגמה.', '😕 Cannot reach the Ministry of Transport data right now. Try again or see a demo.'); }
-    loading = false; refresh(); startTimer();
+    } catch (e) { console.warn(e); if (fromCache(+code)) { loading = false; syncing = false; refresh(); startTimer(); return; } err = L('😕 אין כרגע חיבור לשרת המידע של משרד התחבורה. אפשר לנסות שוב או לראות הדגמה.', '😕 Cannot reach the Ministry of Transport data right now. Try again or see a demo.'); }
+    loading = false; syncing = false; refresh(); startTimer();
   }
   async function load() {
     if (!stop || stop.demo) return;
@@ -33,12 +34,12 @@
     try { K().store.set('cache:' + stop.code, { stop, rides: rides.filter(r => r.planned > now - 3e5).slice(0, 80), at: now }); } catch {}
   }
   // No connection: show the planned times saved on the last successful visit, without live GPS
-  function fromCache(code) {
+  function fromCache(code, silent = false) {
     const c = K().store.get('cache:' + code, null), now = Date.now();
     if (!c || now - c.at > 18 * 36e5) return false;
     const rides = c.rides.filter(r => r.planned > now - 6e4); if (!rides.length) return false;
     stop = c.stop; rows = B().board(rides, [], stop, now); updated = c.at; offline = true; err = '';
-    K().toast(K().L('📴 אין חיבור. מציגים זמנים מתוכננים מהביקור האחרון', '📴 Offline. Showing planned times from your last visit'));
+    if (!silent) K().toast(K().L('📴 אין חיבור. מציגים זמנים מתוכננים מהביקור האחרון', '📴 Offline. Showing planned times from your last visit'));
     return true;
   }
   function startTimer() {
@@ -105,7 +106,7 @@
       const lines = [...new Set(rows.map(r => r.line))], list = rows.filter(r => line === 'all' || r.line === line).slice(0, 20), w = walkMin();
       const sec = Math.round((Date.now() - updated) / 1000);
       return `<div class="page-h"><h1>🚏 ${esc(stop.name)}</h1><div class="page-btns"><button class="btn soft" data-act="fav" style="min-height:42px;padding:0 14px" aria-pressed="${isFav(stop.code)}">${isFav(stop.code) ? '⭐' : '☆'}<span class="bt"> ${isFav(stop.code) ? L('שמורה', 'Saved') : L('שמירה', 'Save')}</span></button>${stop.demo ? '' : `<button class="btn soft" data-act="retry" style="min-height:42px;padding:0 14px">↻<span class="bt"> ${L('רענון', 'Refresh')}</span></button>`}</div></div>
-        <div class="row stop-meta"><span class="pill">#${stop.code}</span>${stop.city ? `<span class="pill lilac">${esc(stop.city)}</span>` : ''}${stop.demo ? `<span class="pill blush">🧪 ${L('הדגמה', 'Demo')}</span>` : (offline ? `<span class="pill blush">📴 ${L('לא מקוון · לפי לוח הזמנים', 'Offline · by timetable')}</span>` : `<span class="pill mint"><span class="live-dot"></span> ${L(`עודכן לפני ${sec} שנ׳`, `updated ${sec}s ago`)}</span>`)}
+        <div class="row stop-meta"><span class="pill">#${stop.code}</span>${stop.city ? `<span class="pill lilac">${esc(stop.city)}</span>` : ''}${stop.demo ? `<span class="pill blush">🧪 ${L('הדגמה', 'Demo')}</span>` : (offline && syncing ? `<span class="pill">⏳ ${L('מעדכן נתונים חיים…', 'Getting live data…')}</span>` : offline ? `<span class="pill blush">📴 ${L('לא מקוון · לפי לוח הזמנים', 'Offline · by timetable')}</span>` : `<span class="pill mint"><span class="live-dot"></span> ${L(`עודכן לפני ${sec} שנ׳`, `updated ${sec}s ago`)}</span>`)}
           <button class="pill walk" data-act="walk">🚶 ${L(`${w} דק׳ הליכה`, `${w} min walk`)} ✏️</button></div>
         ${lines.length > 1 ? chips('line', [['all', L('כל הקווים', 'All lines')], ...lines.map(l => [l, `🚌 ${esc(l)}`])], line, 'scroll') : ''}
         ${list.length ? `<ul class="list arrivals">${list.map((r, i) => { const s = B().status(r, w, set.buffer), al = alarms.find(a => a.line === r.line && Math.abs(a.eta - r.eta) < 6e4 * 3 && !a.fired); return `<li class="item arr ${s.kind}" style="--i:${i}">
