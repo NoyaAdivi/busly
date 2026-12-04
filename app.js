@@ -105,7 +105,7 @@
       if (!stop) return `<div class="page-h"><h1>🚏 ${L('תחנה', 'Stop')}</h1></div>` + empty('🚏', L('עוד לא נבחרה תחנה. מקלידים מספר תחנה בדף הבית או מחפשים תחנות קרובות.', 'No stop yet. Type a stop number on the home page or find nearby stops.'), `<button class="btn primary" data-go="near">📍 ${L('תחנות לידי', 'Stops near me')}</button> <button class="btn soft" data-act="demo">🧪 ${L('הדגמה', 'Demo')}</button>`);
       const lines = [...new Set(rows.map(r => r.line))], list = rows.filter(r => line === 'all' || r.line === line).slice(0, 20), w = walkMin();
       const sec = Math.round((Date.now() - updated) / 1000);
-      return `<div class="page-h"><h1>🚏 ${esc(stop.name)}</h1><div class="page-btns"><button class="btn soft" data-act="fav" style="min-height:42px;padding:0 14px" aria-pressed="${isFav(stop.code)}">${isFav(stop.code) ? '⭐' : '☆'}<span class="bt"> ${isFav(stop.code) ? L('שמורה', 'Saved') : L('שמירה', 'Save')}</span></button>${stop.demo ? '' : `<button class="btn soft" data-act="retry" style="min-height:42px;padding:0 14px">↻<span class="bt"> ${L('רענון', 'Refresh')}</span></button>`}</div></div>
+      return `<div class="page-h"><h1>🚏 ${esc(stop.name)}</h1><div class="page-btns"><button class="btn soft" data-act="fav" style="min-height:42px;padding:0 14px" aria-pressed="${isFav(stop.code)}">${isFav(stop.code) ? '⭐' : '☆'}<span class="bt"> ${isFav(stop.code) ? L('שמורה', 'Saved') : L('שמירה', 'Save')}</span></button>${stop.demo ? '' : `<button class="btn soft" data-act="retry" style="min-height:42px;padding:0 14px">↻<span class="bt"> ${L('רענון', 'Refresh')}</span></button><button class="btn soft" data-act="share-stop" style="min-height:42px;padding:0 14px">🔗<span class="bt"> ${L('שיתוף', 'Share')}</span></button>`}</div></div>
         <div class="row stop-meta"><span class="pill">#${stop.code}</span>${stop.city ? `<span class="pill lilac">${esc(stop.city)}</span>` : ''}${stop.demo ? `<span class="pill blush">🧪 ${L('הדגמה', 'Demo')}</span>` : (offline && syncing ? `<span class="pill">⏳ ${L('מעדכן נתונים חיים…', 'Getting live data…')}</span>` : offline ? `<span class="pill blush">📴 ${L('לא מקוון · לפי לוח הזמנים', 'Offline · by timetable')}</span>` : `<span class="pill mint"><span class="live-dot"></span> ${L(`עודכן לפני ${sec} שנ׳`, `updated ${sec}s ago`)}</span>`)}
           <button class="pill walk" data-act="walk">🚶 ${L(`${w} דק׳ הליכה`, `${w} min walk`)} ✏️</button></div>
         ${lines.length > 1 ? chips('line', [['all', L('כל הקווים', 'All lines')], ...lines.map(l => [l, `🚌 ${esc(l)}`])], line, 'scroll') : ''}
@@ -180,7 +180,10 @@
     onChip(g, v) { if (g === 'line') { line = v; K().refresh(); } },
     init() {
       favs = K().store.get('favs', []); set = K().store.get('set', set); alarms = K().store.get('alarms', []);
-      const last = K().store.get('last', null); if (last) openStop(last, { quiet: true });
+      // a shared link like ?stop=21471 opens that stop straight away
+      const q = new URLSearchParams(location.search).get('stop');
+      if (q && /^\d{1,6}$/.test(q)) { history.replaceState(null, '', location.pathname + '#stop'); openStop(+q); }
+      else { const last = K().store.get('last', null); if (last) openStop(last, { quiet: true }); }
       startTimer();
     },
     forms: {
@@ -192,6 +195,13 @@
       demo() { openStop(0, { demo: true }); },
       open(a) { openStop(a.dataset.code); },
       retry() { if (stop && !stop.demo) openStop(stop.code); else if (K().store.get('last', null)) openStop(K().store.get('last')); else openStop(0, { demo: true }); },
+      async 'share-stop'() {
+        if (!stop) return;
+        const url = location.origin + location.pathname + '?stop=' + stop.code, L = K().L;
+        const title = 'Busly · ' + stop.name, text = L(`מתי האוטובוס מגיע לתחנה ${stop.name}?`, `When is the bus coming to ${stop.name}?`);
+        if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+        K().copy(url, L('🔗 הקישור לתחנה הועתק', '🔗 Stop link copied'));
+      },
       fav() { if (!stop) return; if (isFav(stop.code)) { favs = favs.filter(f => f.code !== stop.code); K().toast(K().L('☆ הוסרה מהשמורות', '☆ Removed from saved')); } else { favs.push({ code: stop.code, name: stop.name, city: stop.city }); K().toast(K().L('⭐ התחנה נשמרה', '⭐ Stop saved')); } save(); K().go('stop', false); },
       'fav-near'(a) { favs.push({ code: +a.dataset.code, name: a.dataset.name }); save(); K().refresh(); K().toast(K().L('⭐ התחנה נשמרה', '⭐ Stop saved')); },
       unfav(a) { const f = favs.find(x => x.code === +a.dataset.code); favs = favs.filter(x => x.code !== +a.dataset.code); save(); K().refresh(); K().toast(K().L('☆ הוסרה', '☆ Removed'), { undo: () => { favs.push(f); save(); K().refresh(); } }); },
