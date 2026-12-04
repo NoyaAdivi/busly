@@ -1,115 +1,199 @@
+<div>
+
 <p align="center">
-  <a href="https://noyaadivi.github.io/busly/"><img src="docs/readme/banner-en.svg" width="100%" alt="Busly: when does my bus come, really? Real-time arrivals and leave-now alerts from Israel's open transit data"></a>
+  <a href="https://noyaadivi.github.io/busly/"><img src="docs/readme/banner-en.svg" width="100%" alt="Busly: When is my bus really coming"></a>
 </p>
 
 <p align="center"><a href="README.he.md"><img src="docs/readme/lang-he.svg" height="44" alt="לגרסה בעברית"></a></p>
 
 <p align="center">
-  <a href="https://noyaadivi.github.io/busly/"><img src="https://img.shields.io/badge/Open_the_live_app-FBD5E0?style=for-the-badge&logo=googlechrome&logoColor=A03A5C" alt="Open the live app"></a>
-  <a href="https://noyaadivi.github.io/busly/#/stop/demo"><img src="https://img.shields.io/badge/Demo-FFD5C9?style=for-the-badge&logo=sparkfun&logoColor=A8483A" alt="Demo"></a>
-  <a href="#run"><img src="https://img.shields.io/badge/Run_locally-D9F3E7?style=for-the-badge&logo=github&logoColor=1F7350" alt="Run locally"></a>
-  <a href="#how"><img src="https://img.shields.io/badge/How_it_works-DAD5FF?style=for-the-badge&logo=databricks&logoColor=5548C8" alt="How it works"></a>
+  <a href="https://noyaadivi.github.io/busly/"><img src="https://img.shields.io/badge/Live_site-D4EBFB?style=for-the-badge&logo=googlechrome&logoColor=1B2D5C" alt="Live site"></a>
+  <a href="#how"><img src="https://img.shields.io/badge/How_it_works-DCF5EC?style=for-the-badge&logo=githubpages&logoColor=22745A" alt="How it works"></a>
+  <a href="#run-locally"><img src="https://img.shields.io/badge/Run_it_yourself-EFEBFD?style=for-the-badge&logo=rocket&logoColor=5A4FC0" alt="Run it yourself"></a>
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/NoyaAdivi/busly?color=DAD5FF&labelColor=5548C8" alt="License"></a>
-  <a href="https://github.com/NoyaAdivi/busly/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/NoyaAdivi/busly/tests.yml?branch=main&label=tests&labelColor=1F7350" alt="Tests"></a>
-  <a href="https://github.com/NoyaAdivi/busly/commits/main"><img src="https://img.shields.io/github/last-commit/NoyaAdivi/busly?color=FFD5C9&labelColor=A8483A" alt="Last commit"></a>
-  <a href="#stack"><img src="https://img.shields.io/badge/cost-%240-FBD5E0?labelColor=A03A5C" alt="Cost: $0"></a>
-  <a href="#stack"><img src="https://img.shields.io/badge/PWA-installable-D9F3E7?labelColor=1F7350" alt="PWA"></a>
+  <a href="https://github.com/NoyaAdivi/busly/deployments"><img src="https://img.shields.io/badge/GitHub_Pages-live-DCF5EC?labelColor=22745A&logo=githubpages&logoColor=white" alt="GitHub Pages"></a>
+  <a href="https://github.com/NoyaAdivi/busly/commits/main"><img src="https://img.shields.io/github/last-commit/NoyaAdivi/busly?color=D4EBFB&labelColor=1B2D5C" alt="Last commit"></a>
+  <a href="https://github.com/NoyaAdivi/busly/search?l=javascript"><img src="https://img.shields.io/github/languages/top/NoyaAdivi/busly?color=EFEBFD&labelColor=5A4FC0" alt="Top language"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-FDE8EC?labelColor=B2465E" alt="MIT"></a>
 </p>
 
-<h3 align="center">Real arrival times from where the bus actually is, and a ping the moment you should walk out the door.</h3>
+<h3 align="center">When is my bus really coming 🚌</h3>
 
 <p align="center">
-  Busly reads the Israeli Ministry of Transport open data (timetables + live bus positions),<br>
-  works out how far each bus really is from your stop, and subtracts <b>your</b> walking time.<br>
-  No sign-up, no ads, no server of its own. Installs on your phone like an app.
+  Busly shows <b>when the bus will really arrive</b>, by its GPS and not just the timetable.<br>It knows <b>how long you take to walk to the stop</b>, and tells you exactly when to leave home,<br>with a <b>"Leave now!" alert</b> at the right moment.
 </p>
 
 <table align="center">
   <tr>
-    <td align="center" width="25%"><a href="#how"><b>📡 Live</b></a><br><sub>real bus positions (SIRI)</sub></td>
-    <td align="center" width="25%"><a href="#features"><b>🏃‍♀️ Leave now</b></a><br><sub>alert from your walking time</sub></td>
-    <td align="center" width="25%"><a href="#stack"><b>💸 $0</b></a><br><sub>static site on GitHub Pages</sub></td>
-    <td align="center" width="25%"><a href="#privacy"><b>🔒 Private</b></a><br><sub>everything stays on your device</sub></td>
+    <td align="center" width="25%"><a href="bus-core.js"><b>🛰️ Live GPS</b></a><br><sub>Ministry of Transport, SIRI</sub></td>
+    <td align="center" width="25%"><a href="bus-core.js"><b>🚶 When to leave</b></a><br><sub>by your walking time</sub></td>
+    <td align="center" width="25%"><a href="app.js"><b>🔔 Leave now</b></a><br><sub>an alert right on time</sub></td>
+    <td align="center" width="25%"><a href="sw.js"><b>📲 Installable app</b></a><br><sub>works offline too</sub></td>
   </tr>
 </table>
 
 <p align="center">
-  <a href="https://noyaadivi.github.io/busly/#/stop/demo"><img src="docs/images/board-en-light.png" width="48%" alt="Busly stop board in English"></a>
-  <a href="https://noyaadivi.github.io/busly/#/stop/demo"><img src="docs/images/board-he-dark.png" width="48%" alt="Busly stop board in Hebrew, dark mode"></a>
+  <a href="https://noyaadivi.github.io/busly/"><img src="docs/social/busly-github-en.png" width="100%" alt="Busly: When is my bus really coming"></a>
 </p>
 
-<a name="features"></a>
-## ✨ Features
+<p align="center">
+  <a href="https://noyaadivi.github.io/busly/"><img src="docs/social/screenshot.png" width="100%" alt="Busly screens, in light and dark mode"></a>
+</p>
+
+<a name="what"></a>
+<p align="center"><a href="#how"><img src="docs/readme/what-en.svg" width="100%" alt="What is Busly"></a></p>
 
 <table>
   <tr valign="top">
-    <td width="33%"><p><b>🚌 Stop board</b></p><ul>
-      <li><b>Live vs timetable</b> clearly marked, with "seen 40s ago"</li>
-      <li><b>Late / early</b> badge against the schedule</li>
-      <li>Filter by line, refresh ring every 30 s</li>
-      <li>Map with the stop, you, and every live bus with its heading</li></ul></td>
-    <td width="33%"><p><b>🔔 Leave-now alerts</b></p><ul>
-      <li>Walking time from your <b>GPS</b> or set by hand per stop</li>
-      <li>Safety margin and early reminder in Settings</li>
-      <li>Notification + sound + vibration</li>
-      <li>Alert bar follows you across pages and reloads</li></ul></td>
-    <td width="33%"><p><b>💜 Made for everyone</b></p><ul>
-      <li><b>Stops near me</b> from OpenStreetMap, or search the map area</li>
-      <li>Saved stops with nicknames ("Home", "Work")</li>
-      <li>Hebrew / English, dark mode, draggable accessibility menu</li>
-      <li>Installable PWA, opens offline, <a href="https://noyaadivi.github.io/busly/#/stop/demo">demo mode</a></li></ul></td>
+    <td valign="top" width="33%">
+      <p><b>🛰️ Real time</b></p>
+      <ul>
+        <li><a href="bus-core.js"><b>GTFS</b></a> timetable and live <b>SIRI</b> positions</li>
+        <li>Time worked out from <b>the distance left</b> and real bus speed</li>
+        <li>Late or early, in minutes</li>
+        <li>Auto refresh every 30 seconds</li>
+      </ul>
+    </td>
+    <td valign="top" width="33%">
+      <p><b>🚶 When to leave</b></p>
+      <ul>
+        <li>Walking time from your location, <a href="bus-core.js"><b>with a street factor</b></a></li>
+        <li>A <b>safety margin</b> and walking pace you choose</li>
+        <li>"Leave in X min" next to every bus</li>
+      </ul>
+    </td>
+    <td valign="top" width="33%">
+      <p><b>🔔 Alerts</b></p>
+      <ul>
+        <li><a href="app.js">Tap 🔔 on a bus</a></li>
+        <li>A message, vibration <b>and a browser notification</b> on time</li>
+        <li>A list of every waiting alert</li>
+      </ul>
+    </td>
+  </tr>
+  <tr valign="top">
+    <td valign="top" width="33%">
+      <p><b>📍 Stops near me</b></p>
+      <ul>
+        <li>Stops within 600 m from <a href="bus-core.js"><b>OpenStreetMap</b></a></li>
+        <li>Distance and walking time to each</li>
+        <li><b>Saved stops</b>, and the last stop opens by itself</li>
+      </ul>
+    </td>
+    <td valign="top" width="33%">
+      <p><b>🗺️ Map</b></p>
+      <ul>
+        <li><a href="app.js"><b>Leaflet</b></a> with the stop and buses on the way</li>
+        <li>The line number on every bus</li>
+        <li>A <b>demo stop</b> that always works</li>
+      </ul>
+    </td>
+    <td valign="top" width="33%">
+      <p><b>♿ Accessible and pastel</b></p>
+      <ul>
+        <li><a href="noya-kit.js"><b>A draggable accessibility button</b></a></li>
+        <li><b>Dark mode</b>, Hebrew and English</li>
+        <li>The <a href="styles.css"><b>Nestly</b></a> design</li>
+        <li><a href="faq.js"><b>A searchable FAQ</b></a></li>
+      </ul>
+    </td>
   </tr>
 </table>
 
 <a name="how"></a>
-## 🧠 How it works
+<p align="center"><a href="#tech-stack"><img src="docs/readme/how-en.svg" width="100%" alt="How it works"></a></p>
 
-```
-GTFS timetable ─┐                                   ┌─► arrival time ─┐
-                ├─► match ride ↔ bus ─► route left ─┤                 ├─► leave in = arrival − walk − margin
-SIRI positions ─┘   (gtfs_ride_id or      ÷ speed   └─► late / early  │
-                     line + start time)                               │
-your GPS ─► distance × 1.3 ÷ walking pace ─► walk minutes ────────────┘
-```
+</div>
 
-1. **Timetable:** `gtfs_stops` finds the stop by its number, `gtfs_ride_stops` lists every ride due in the next two hours.
-2. **Live:** `siri_vehicle_locations` returns the latest position of every bus on those lines.
-3. **Estimate:** route distance left (`shape_dist_traveled − distance_from_journey_start`) divided by a realistic bus speed (≈19 km/h in town, faster on long stretches). Buses already past the stop disappear.
-4. **Leave now:** arrival minus your walk minus the safety margin. At zero you get the alert.
-
-The logic lives in [`assets/core.js`](assets/core.js) as pure functions, covered by [`tests/core.test.js`](tests/core.test.js).
-
-<a name="run"></a>
-## 🚀 Run locally
-
-```bash
-git clone https://github.com/NoyaAdivi/busly.git
-cd busly
-python -m http.server 8000     # any static server works
-# open http://localhost:8000
-node --test                    # run the tests
+```mermaid
+flowchart LR
+  N0(["🚏 Stop number"])
+  N1(["📅 GTFS: planned"])
+  N2(["🛰️ SIRI: live position"])
+  N3(["📏 Distance left"])
+  N4(["⏱️ Real arrival"])
+  N5(["🔔 Leave now"])
+  N0 --> N1
+  N1 --> N2
+  N2 --> N3
+  N3 --> N4
+  N4 --> N5
+  style N0 fill:#D4EBFB,stroke:#3A8FD0,color:#1B2D5C
+  style N1 fill:#EFEBFD,stroke:#6F63D0,color:#1B2D5C
+  style N2 fill:#DCF5EC,stroke:#2F8F6F,color:#1B2D5C
+  style N3 fill:#D4EBFB,stroke:#3A8FD0,color:#1B2D5C
+  style N4 fill:#EFEBFD,stroke:#6F63D0,color:#1B2D5C
+  style N5 fill:#DCF5EC,stroke:#2F8F6F,color:#1B2D5C
 ```
 
-<a name="stack"></a>
-## 🛠 Tech stack
+<div>
 
-| | |
-|---|---|
-| **Frontend** | Vanilla JS, HTML, CSS (no build step), [Leaflet](https://leafletjs.com/) maps with CARTO tiles |
-| **Data** | [Open Bus Stride API](https://open-bus-stride-api.hasadna.org.il/docs) by [Hasadna](https://www.hasadna.org.il/), built on [MOT GTFS + SIRI](https://www.gov.il/he/pages/gtfs_general_transit_feed_specifications) |
-| **Stops nearby** | [OpenStreetMap](https://www.openstreetmap.org/copyright) via the Overpass API |
-| **App** | PWA: manifest, service worker, notifications, offline shell |
-| **Quality** | `node:test` unit tests + [GitHub Actions](.github/workflows/tests.yml) |
-| **Hosting** | GitHub Pages, $0 |
+<p align="center"><sub>The data comes from the Ministry of Transport open data through the Public Knowledge Workshop Open Bus Stride API. The logic: <a href="bus-core.js">bus-core.js</a> · The UI: <a href="app.js">app.js</a></sub></p>
 
-<a name="privacy"></a>
-## 🔒 Privacy
+<a name="tech-stack"></a>
+<p align="center"><a href="#run-locally"><img src="docs/readme/stack-en.svg" width="100%" alt="Tech stack"></a></p>
 
-Saved stops, walking times and settings live only in your browser. Your location is used on the device to measure the distance to the stop and is never sent anywhere.
+<p align="center">
+<a href="https://noyaadivi.github.io/busly/"><img src="https://img.shields.io/badge/HTML5-D4EBFB?style=for-the-badge&logo=html5&logoColor=1B2D5C" alt="HTML5"></a>
+<a href="https://noyaadivi.github.io/busly/"><img src="https://img.shields.io/badge/CSS3-D4EBFB?style=for-the-badge&logo=css&logoColor=1B2D5C" alt="CSS3"></a>
+<a href="https://noyaadivi.github.io/busly/"><img src="https://img.shields.io/badge/Vanilla_JS-D4EBFB?style=for-the-badge&logo=javascript&logoColor=1B2D5C" alt="Vanilla JS"></a>
+<a href="https://noyaadivi.github.io/busly/"><img src="https://img.shields.io/badge/Open_Bus_Stride-DCF5EC?style=for-the-badge&logo=databricks&logoColor=22745A" alt="Open Bus Stride"></a>
+<a href="https://noyaadivi.github.io/busly/"><img src="https://img.shields.io/badge/Leaflet-DCF5EC?style=for-the-badge&logo=leaflet&logoColor=22745A" alt="Leaflet"></a>
+<a href="https://noyaadivi.github.io/busly/"><img src="https://img.shields.io/badge/OpenStreetMap-EFEBFD?style=for-the-badge&logo=openstreetmap&logoColor=5A4FC0" alt="OpenStreetMap"></a>
+<a href="https://noyaadivi.github.io/busly/"><img src="https://img.shields.io/badge/PWA-EFEBFD?style=for-the-badge&logo=pwa&logoColor=5A4FC0" alt="PWA"></a>
+<a href="https://noyaadivi.github.io/busly/"><img src="https://img.shields.io/badge/GitHub_Pages-FDE8EC?style=for-the-badge&logo=githubpages&logoColor=B2465E" alt="GitHub Pages"></a>
+</p>
 
-## 🙏 Credits
+<a name="run-locally"></a>
+<p align="center"><a href="#contact"><img src="docs/readme/run-en.svg" width="100%" alt="Run it yourself"></a></p>
 
-Data by the Israeli Ministry of Transport and [Open Bus / Hasadna](https://github.com/hasadna/open-bus-stride-api). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Built by [Noya Adivi](https://www.linkedin.com/in/noya-adivi), sister project of [Kashuv](https://github.com/NoyaAdivi/kashuv) and [Okeat](https://github.com/NoyaAdivi/Okeat). [MIT license](LICENSE).
+1. Get the code: click **Code** above and then **Download ZIP**, or `git clone https://github.com/NoyaAdivi/busly.git`
+2. In the folder run any static server, for example `npx serve .` or `python -m http.server`
+3. Open the address it prints in the browser, and that's it. No build step and no dependencies.
+
+</div>
+
+<details>
+<summary><b>📂 Project structure</b></summary>
+
+```
+busly/
+├── index.html            App shell
+├── app.js                Home, stop, nearby, alerts
+├── bus-core.js           API, real time and when to leave
+├── styles.css            Nestly design, animations, dark mode
+├── app.css               Components of this site
+├── core.js               Navigation, sheets, language, toasts
+├── noya-kit.js           Draggable accessibility button + dark mode
+├── noya-app.js           FAQ, installable app
+├── fx.js                 Ripples, sparkles, motion
+├── faq.js                The questions and answers
+├── sw.js                 Service Worker for offline
+├── manifest.webmanifest  Install settings
+├── logo.svg              Animated logo
+└── docs/                 README graphics
+```
+
+</details>
+
+<details>
+<summary><b>🙏 Credits</b></summary>
+
+[Open Bus Stride API](https://open-bus-stride-api.hasadna.org.il/docs) של [הסדנא לידע ציבורי](https://www.hasadna.org.il) · [Leaflet](https://leafletjs.com) (BSD 2) · מפות © [OpenStreetMap](https://www.openstreetmap.org/copyright) · Fonts [Rubik](https://fonts.google.com/specimen/Rubik) and [Fredoka](https://fonts.google.com/specimen/Fredoka) (SIL OFL) · Design based on [Nestly](https://github.com/NoyaAdivi/nestly)
+</details>
+
+<div>
+
+<a name="contact"></a>
+<p align="center"><a href="https://www.linkedin.com/in/noya-adivi/"><img src="docs/readme/footer-en.svg" width="100%" alt="Built by Noya Adivi"></a></p>
+
+<p align="center">
+  <a href="https://noyaadivi.github.io/busly/"><img src="https://img.shields.io/badge/Open_Busly-D4EBFB?style=for-the-badge&logo=googlechrome&logoColor=1B2D5C" alt="Open Busly"></a>
+  <a href="https://www.linkedin.com/in/noya-adivi/"><img src="https://img.shields.io/badge/LinkedIn-EFEBFD?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzVBNEZDMCIgZD0iTTIwLjQ1IDIwLjQ1aC0zLjU2di01LjU3YzAtMS4zMy0uMDMtMy4wNC0xLjg1LTMuMDQtMS44NiAwLTIuMTQgMS40NS0yLjE0IDIuOTR2NS42N0g5LjM1VjloMy40MXYxLjU2aC4wNWMuNDgtLjkgMS42NC0xLjg1IDMuMzctMS44NSAzLjYgMCA0LjI3IDIuMzcgNC4yNyA1LjQ2djYuMjh6TTUuMzQgNy40M2EyLjA2IDIuMDYgMCAxIDEgMC00LjEzIDIuMDYgMi4wNiAwIDAgMSAwIDQuMTN6TTcuMTIgMjAuNDVIMy41NlY5aDMuNTZ2MTEuNDV6TTIyLjIyIDBIMS43N0MuNzkgMCAwIC43NyAwIDEuNzN2MjAuNTRDMCAyMy4yMy43OSAyNCAxLjc3IDI0aDIwLjQ1Yy45OCAwIDEuNzgtLjc3IDEuNzgtMS43M1YxLjczQzI0IC43NyAyMy4yIDAgMjIuMjIgMHoiLz48L3N2Zz4=" alt="LinkedIn"></a>
+  <a href="https://noyaadivi.github.io/noya-website"><img src="https://img.shields.io/badge/Portfolio-DCF5EC?style=for-the-badge&logo=githubpages&logoColor=22745A" alt="Portfolio"></a>
+  <a href="https://github.com/NoyaAdivi"><img src="https://img.shields.io/badge/More_projects-FDE8EC?style=for-the-badge&logo=github&logoColor=B2465E" alt="More projects"></a>
+</p>
+
+</div>
