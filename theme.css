@@ -35,9 +35,9 @@ h1,h2,h3,.brand-txt b{ font-family:var(--t-display)!important; font-weight:900!i
 .tnav.on .tn-ico{ background:var(--b-sun); border-color:var(--b-ink) }
 .tnav.on{ background:var(--nav-on)!important }
 @media (min-width:880px){
-  .topnav::before{ content:""; position:absolute; top:24px; bottom:24px; inset-inline-start:30px; width:5px; border-radius:5px; background:var(--b-sky-d); opacity:.85 }
-  .tnav{ min-height:56px!important; padding-inline:13px!important; border-radius:28px!important }
-  .brand{ border-bottom:0!important } .brand::after{ content:"קו 1 · כל התחנות"; display:none }
+  .topnav::before{ content:""; position:absolute; inset-inline:56px; top:17px; height:4px; border-radius:4px; background:var(--b-sky-d); opacity:.6 }
+  .tnav{ flex-direction:column!important; gap:2px!important; height:64px!important; border-radius:18px!important; font-size:.86rem!important }
+  .tnav .tn-ico{ width:28px!important; height:28px }
 }
 .tabbar{ border-radius:999px!important; padding:8px 10px!important }
 .tabbar::before{ content:""; position:absolute; inset-inline:12%; top:26px; height:4px; border-radius:4px; background:var(--b-sky-d); opacity:.5; z-index:-1 }
