@@ -1,0 +1,34 @@
+name: Update bus stops
+
+# Refreshes stops.json (the saved list of bus stops for "stops near me") every Sunday,
+# and can be run by hand from the Actions tab.
+on:
+  schedule:
+    - cron: "17 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  stops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build stops.json
+        run: python scripts/build-stops.py
+      - name: Save if changed
+        run: |
+          if git diff --quiet -- stops.json && git ls-files --error-unmatch stops.json >/dev/null 2>&1; then
+            echo "no changes"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add stops.json
+          git commit -m "Update bus stops"
+          git push

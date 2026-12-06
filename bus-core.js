@@ -9,8 +9,7 @@
   'use strict';
 
   const BASE = 'https://open-bus-stride-api.hasadna.org.il';
-  // the main Overpass server is often full, so two public mirrors back it up
-  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  const OVERPASS = 'https://overpass-api.de/api/interpreter';
   const MIN = 60 * 1000;
 
   /* ---------- geometry ---------- */
@@ -181,24 +180,38 @@
   }
 
   /* ---------- nearby stops (OpenStreetMap) ---------- */
-  async function nearbyStops(pos, radius = 600) {
-    const q = `[out:json][timeout:20];node(around:${radius},${pos.lat},${pos.lon})[highway=bus_stop];out 60;`;
-    let data, last;
-    for (const server of OVERPASS) {
-      const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), 12000);
-      try {
-        const res = await fetch(server, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        data = await res.json();
-        break;
-      } catch (e) { last = e; } finally { clearTimeout(t); }
+  // Live answer from Overpass first. When it is busy (it often is), use stops.json:
+  // a saved list of every stop in Israel, refreshed weekly by .github/workflows/stops.yml
+  let savedStops = null;
+  async function loadSavedStops() {
+    if (!savedStops) {
+      const res = await fetch('stops.json');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      savedStops = (await res.json()).stops;
     }
-    if (!data) throw last || new Error('overpass');
-    return data.elements
-      .filter((e) => e.tags && /^\d{1,6}$/.test(e.tags.ref || ''))
-      .map((e) => ({ code: +e.tags.ref, name: e.tags['name:he'] || e.tags.name || '', nameEn: e.tags['name:en'] || '', lat: e.lat, lon: e.lon, dist: distanceM(pos, e) }))
-      .sort((a, b) => a.dist - b.dist);
+    return savedStops;
+  }
+  async function nearbyStops(pos, radius = 600) {
+    const q = `[out:json][timeout:8];node(around:${radius},${pos.lat},${pos.lon})[highway=bus_stop];out 60;`;
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const res = await fetch(OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json(); // an HTML error page makes this throw, and we use the saved list
+      if (!Array.isArray(data.elements)) throw new Error('bad answer');
+      return data.elements
+        .filter((e) => e.tags && /^\d{1,6}$/.test(e.tags.ref || ''))
+        .map((e) => ({ code: +e.tags.ref, name: e.tags['name:he'] || e.tags.name || '', nameEn: e.tags['name:en'] || '', lat: e.lat, lon: e.lon, dist: distanceM(pos, e) }))
+        .sort((a, b) => a.dist - b.dist);
+    } catch (e) {
+      const all = await loadSavedStops();
+      return all
+        .map(([code, lat, lon, name]) => ({ code, name, nameEn: '', lat, lon, dist: distanceM(pos, { lat, lon }) }))
+        .filter((s) => s.dist <= radius)
+        .sort((a, b) => a.dist - b.dist)
+        .slice(0, 60);
+    } finally { clearTimeout(t); }
   }
 
   /* ---------- demo data (so everything can be tried any time, even offline) ---------- */
