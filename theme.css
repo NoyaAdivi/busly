@@ -1,0 +1,116 @@
+/* =====================================================================
+   Busly · "Transit line" design
+   A pastel morning street: the menu is a bus line with its stops, cards
+   are station signs with a line color, and in the greeting a bus drives
+   to the stop while the sign counts down. theme.js adds the scene.
+   ===================================================================== */
+:root{
+  --b-sky:#cfe6ff; --b-sky-d:#2a6fc0; --b-ink:#16304f; --b-paper:#ffffff; --b-road:#dbe3ee;
+  --b-sun:#ffe08a; --b-sun-d:#946400; --b-mint:#cdf2e2; --b-mint-d:#1d7a55; --b-peach:#ffdcc7; --b-peach-d:#b0562a; --b-lilac:#e5defc; --b-lilac-d:#5b47c2;
+  --t-display:"Heebo",system-ui,sans-serif;
+  --nav-bg:#f5f9ff; --nav-ink:#16304f; --nav-muted:#5b6d88; --nav-line:#dbe6f4; --nav-on:#cfe6ff; --nav-on-ink:#123a6b; --nav-hover:#eaf2fd;
+}
+html[data-theme="dark"]{
+  --b-sky:#1e3b5f; --b-sky-d:#8fc4ff; --b-ink:#eaf3ff; --b-paper:#172638; --b-road:#2a3a52;
+  --b-sun:#6b5520; --b-mint:#18392d; --b-mint-d:#8fe3bd; --b-peach:#43291c; --b-peach-d:#ffb88f; --b-lilac:#2b2550; --b-lilac-d:#c3b6ff;
+  --nav-bg:#111d2e; --nav-ink:#eaf3ff; --nav-muted:#9fb1c9; --nav-line:#22344d; --nav-on:#1e3b5f; --nav-on-ink:#d6e9ff; --nav-hover:#182a40;
+}
+/* morning sky */
+body{ background:linear-gradient(180deg,#e6f2ff 0%,#f4f8ff 40%,#fff3ea 100%) fixed!important }
+html[data-theme="dark"] body{ background:linear-gradient(180deg,#0c1626 0%,#0f1b2d 50%,#1a1520 100%) fixed!important }
+.bg{ background:none!important } .blobs,.spark,.floaty{ display:none!important }
+.t-bgfx{ position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden }
+.t-bgfx i{ position:absolute; width:120px; height:40px; border-radius:40px; background:#fff; opacity:.75; filter:blur(1px); animation:b-drift 70s linear infinite }
+.t-bgfx i::before{ content:""; position:absolute; width:60px; height:52px; border-radius:50%; background:inherit; top:-24px; inset-inline-start:22px }
+.t-bgfx i:nth-child(1){ top:14%; animation-delay:-10s } .t-bgfx i:nth-child(2){ top:46%; transform:scale(.7); animation-duration:90s; animation-delay:-50s } .t-bgfx i:nth-child(3){ top:76%; animation-duration:80s; animation-delay:-30s; opacity:.55 }
+html[data-theme="dark"] .t-bgfx i{ opacity:.05 }
+@keyframes b-drift{ from{ left:-160px } to{ left:110% } }
+
+h1,h2,h3,.brand-txt b{ font-family:var(--t-display)!important; font-weight:900!important; letter-spacing:-.3px }
+.stat .n,.big-n,.ring b,.eta b{ font-weight:900!important; font-variant-numeric:tabular-nums }
+
+/* the menu is a bus line: every page is a stop */
+.topnav{ position:relative }
+.tn-ico{ position:relative; z-index:1; display:grid; place-items:center; width:34px!important; height:34px; border-radius:50%; background:var(--nav-bg); border:3px solid var(--b-sky-d); font-size:1rem!important }
+.tnav.on .tn-ico{ background:var(--b-sun); border-color:var(--b-ink) }
+.tnav.on{ background:var(--nav-on)!important }
+@media (min-width:880px){
+  .topnav::before{ content:""; position:absolute; top:24px; bottom:24px; inset-inline-start:30px; width:5px; border-radius:5px; background:var(--b-sky-d); opacity:.85 }
+  .tnav{ min-height:56px!important; padding-inline:13px!important; border-radius:28px!important }
+  .brand{ border-bottom:0!important } .brand::after{ content:"קו 1 · כל התחנות"; display:none }
+}
+.tabbar{ border-radius:999px!important; padding:8px 10px!important }
+.tabbar::before{ content:""; position:absolute; inset-inline:12%; top:26px; height:4px; border-radius:4px; background:var(--b-sky-d); opacity:.5; z-index:-1 }
+.tab .ico{ display:grid!important; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--nav-bg); border:2.5px solid var(--b-sky-d); font-size:.95rem!important }
+.tab.on{ background:transparent!important } .tab.on .ico{ background:var(--b-sun); border-color:var(--b-ink) } .tab.on span:last-of-type{ color:var(--b-ink); font-weight:800 }
+
+
+/* ---------- hero: the greeting beside its animated scene (added by theme.js) ---------- */
+.hello.t-hello{ display:grid; grid-template-columns:minmax(0,1fr); gap:6px; padding:22px!important; margin-top:14px; overflow:hidden; isolation:isolate }
+.hello.t-hello .hello-art,.hello.t-hello .mk-scene{ display:none!important }
+.hello.t-hello h1{ font-size:clamp(1.65rem,5.6vw,2.45rem)!important; line-height:1.15!important }
+.t-scene{ position:relative; height:176px; margin-top:6px; pointer-events:none }
+.t-scene svg{ width:100%; height:100%; display:block; overflow:visible }
+.t-scene text{ font-family:var(--t-display); }
+@media (min-width:880px){
+  .hello.t-hello{ grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); grid-template-areas:"d s" "h s" "p s"; column-gap:32px; align-items:center; padding:30px!important }
+  .hello.t-hello .date{ grid-area:d; justify-self:start } .hello.t-hello h1{ grid-area:h } .hello.t-hello .sub{ grid-area:p; align-self:start }
+  .t-scene{ grid-area:s; height:220px; margin:0 }
+}
+/* entrance: sections rise one after the other, only when you move to another screen */
+.t-enter .view > *{ animation:t-in .55s cubic-bezier(.2,.8,.3,1) both!important }
+.t-enter .view > :nth-child(2){ animation-delay:.07s!important } .t-enter .view > :nth-child(3){ animation-delay:.14s!important }
+.t-enter .view > :nth-child(4){ animation-delay:.21s!important } .t-enter .view > :nth-child(n+5){ animation-delay:.28s!important }
+@keyframes t-in{ from{ opacity:0; transform:translateY(18px) } to{ opacity:1; transform:none } }
+.t-enter .t-pop{ animation:t-pop .6s cubic-bezier(.34,1.56,.64,1) both .25s }
+@keyframes t-pop{ from{ opacity:0; transform:scale(.6) } }
+/* the shared shell's small hover jumps are off: buttons only press down a little */
+.btn:hover,.btn.soft:hover,.btn.primary:hover,.chip:hover,.link-btn:hover,.i-btn:hover,.set-row:hover,.stat:hover,.feat:hover{ transform:none!important }
+.btn:active,.chip:active,.i-btn:active{ transform:translateY(2px)!important }
+.btn.primary::after{ display:none!important }
+
+.hello.t-hello{ background:linear-gradient(180deg,#d9ecff,#f7fbff 70%); border:2px solid var(--line); border-radius:26px }
+html[data-theme="dark"] .hello.t-hello{ background:linear-gradient(180deg,#163052,#121e30 70%) }
+.hello .date{ background:var(--b-ink)!important; color:var(--b-sun)!important; font-weight:800!important; font-variant-numeric:tabular-nums; border-radius:8px!important }
+.b-bus{ animation:b-drive 9s cubic-bezier(.45,.05,.4,1) infinite }
+@keyframes b-drive{ 0%{ transform:translateX(380px) } 44%,66%{ transform:translateX(150px) } 100%{ transform:translateX(-150px) } }
+html[dir=ltr] .b-bus{ animation-name:b-drive-l }
+@keyframes b-drive-l{ 0%{ transform:translateX(-150px) } 44%,66%{ transform:translateX(70px) } 100%{ transform:translateX(380px) } }
+.b-wheel{ animation:b-spin .7s linear infinite }
+@keyframes b-spin{ to{ transform:rotate(-360deg) } }
+.b-puff{ animation:b-puff 1.2s ease-out infinite } @keyframes b-puff{ from{ opacity:.9 } to{ opacity:0; transform:translate(16px,-10px) } }
+.b-lane{ animation:b-lane 1.4s linear infinite } @keyframes b-lane{ to{ stroke-dashoffset:-30 } }
+.b-cloud{ animation:b-cl 14s ease-in-out infinite alternate } .b-cloud.c2{ animation-duration:18s } @keyframes b-cl{ to{ transform:translateX(30px) } }
+.b-sunc{ animation:b-sunp 4s ease-in-out infinite } @keyframes b-sunp{ 50%{ opacity:.7 } }
+.b-eta text{ opacity:0; animation:9s steps(1) infinite } .b-eta .e1{ animation-name:b-e1 } .b-eta .e2{ animation-name:b-e2 } .b-eta .e3{ animation-name:b-e3 } .b-eta .e4{ animation-name:b-e4 }
+@keyframes b-e1{ 0%{ opacity:1 } 15%{ opacity:0 } } @keyframes b-e2{ 15%{ opacity:1 } 30%{ opacity:0 } } @keyframes b-e3{ 30%{ opacity:1 } 44%{ opacity:0 } } @keyframes b-e4{ 44%{ opacity:1 } 80%{ opacity:0 } }
+
+/* cards: station signs, each with its own line color */
+.card,.stat{ background:var(--b-paper)!important; border:2px solid var(--line)!important; border-radius:20px!important; box-shadow:0 14px 28px -22px rgba(22,48,79,.45)!important; border-inline-start:8px solid var(--b-sky-d)!important }
+.card:nth-of-type(3n+2){ border-inline-start-color:#e59a5f!important } .card:nth-of-type(3n+3){ border-inline-start-color:#4fb98a!important }
+.stat{ border-inline-start-width:2px!important; padding-top:22px!important; overflow:hidden }
+.stat::before{ content:""; position:absolute; top:0; inset-inline:0; height:8px; background:var(--b-sky-d) }
+.stat:nth-child(2)::before{ background:#e59a5f } .stat:nth-child(3)::before{ background:#4fb98a }
+.stat .n{ color:var(--b-ink)!important }
+.ring .fg{ stroke:var(--b-sky-d)!important } .ring .bgc{ stroke:var(--b-sky)!important }
+.card-h h2{ display:flex; align-items:center; gap:8px }
+.line-b{ background:var(--b-ink)!important; color:var(--b-sun)!important; border-radius:10px!important; box-shadow:none!important }
+.list .item{ border-radius:16px!important; background:color-mix(in srgb,var(--b-sky) 22%,var(--b-paper))!important; border:1.5px solid var(--line)!important; box-shadow:none!important }
+.eta b{ color:var(--b-sky-d)!important }
+
+/* buttons: rounded route signs */
+.btn{ border-radius:999px!important }
+.btn.primary,.top-add{ background:var(--b-sky)!important; color:#123a6b!important; border:2px solid color-mix(in srgb,var(--b-sky-d) 45%,transparent)!important; box-shadow:0 3px 0 color-mix(in srgb,var(--b-sky-d) 35%,transparent)!important }
+html[data-theme="dark"] .btn.primary{ color:#d6e9ff!important }
+.btn.soft{ background:var(--b-paper)!important; border:2px solid var(--line)!important; box-shadow:none!important }
+.chip{ border-radius:999px!important }
+.chip[aria-pressed="true"]{ background:var(--b-sun)!important; color:var(--b-ink)!important; border-color:color-mix(in srgb,var(--b-sun-d) 40%,transparent)!important; box-shadow:none!important }
+.i-btn{ border-radius:50%!important }
+.fab{ border-radius:50%!important; background:var(--b-sun)!important; color:var(--b-ink)!important; box-shadow:0 4px 0 color-mix(in srgb,var(--b-sun-d) 40%,transparent)!important }
+.page-h h1::after{ height:6px!important; background:repeating-linear-gradient(90deg,var(--b-sky-d) 0 14px,transparent 14px 22px)!important; width:120px!important }
+.t-enter .card{ animation-name:b-in!important } @keyframes b-in{ from{ opacity:0; transform:translateX(-26px) } to{ opacity:1; transform:none } }
+html[dir=ltr] .t-enter .card{ animation-name:b-in-l!important } @keyframes b-in-l{ from{ opacity:0; transform:translateX(26px) } to{ opacity:1; transform:none } }
+
+/* ---------- calm modes ---------- */
+@media (prefers-reduced-motion:reduce){ .t-scene *,.t-bgfx *,.t-enter .view > *{ animation:none!important } }
+html.nk-still .t-scene *,html.nk-still .t-bgfx *,html.nk-still .t-enter .view > *{ animation:none!important }

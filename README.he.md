@@ -95,7 +95,8 @@
       <ul>
         <li><a href="noya-kit.js"><b>כפתור נגישות שאפשר להזיז</b></a></li>
         <li><b>מצב כהה</b>, עברית ואנגלית</li>
-        <li>עיצוב <a href="styles.css"><b>Nestly</b></a></li>
+        <li><a href="theme.css"><b>עיצוב קו תחבורה</b></a> משלו: התפריט הוא קו אוטובוס עם תחנות, הכרטיסים הם שלטי תחנה עם צבע קו, ואוטובוס נוסע לתחנה בזמן שהשלט סופר לאחור</li>
+        <li><b>תפריט קבוע</b> שנשאר באותו מקום בכל עמוד, עם כפתור הגדרות אחד לשפה, מצב כהה ועזרה</li>
         <li><a href="faq.js"><b>שאלות נפוצות עם חיפוש</b></a></li>
       </ul>
     </td>
@@ -163,8 +164,10 @@ busly/
 ├── index.html            מעטפת האתר
 ├── app.js                בית, תחנה, תחנות לידי, התראות
 ├── bus-core.js           API, חישוב זמן אמיתי ומתי לצאת
-├── styles.css            עיצוב Nestly, אנימציות, מצב כהה
+├── styles.css            מבנה משותף, תפריט קבוע, מצב כהה
 ├── app.css               רכיבים של האתר הזה
+├── theme.css             העיצוב הייחודי של האתר
+├── theme.js              האנימציות של העיצוב
 ├── core.js               ניווט, חלונות, שפה, הודעות
 ├── noya-kit.js           כפתור נגישות שאפשר להזיז + מצב כהה
 ├── noya-app.js           שאלות נפוצות, התקנה כאפליקציה
@@ -181,7 +184,7 @@ busly/
 <details dir="rtl">
 <summary><b>🙏 קרדיטים</b></summary>
 
-[Open Bus Stride API](https://open-bus-stride-api.hasadna.org.il/docs) של [הסדנא לידע ציבורי](https://www.hasadna.org.il) · [Leaflet](https://leafletjs.com) (BSD 2) · מפות © [OpenStreetMap](https://www.openstreetmap.org/copyright) · גופנים [Rubik](https://fonts.google.com/specimen/Rubik) ו־[Fredoka](https://fonts.google.com/specimen/Fredoka) (SIL OFL) · העיצוב מבוסס על [Nestly](https://github.com/NoyaAdivi/nestly)
+[Open Bus Stride API](https://open-bus-stride-api.hasadna.org.il/docs) של [הסדנא לידע ציבורי](https://www.hasadna.org.il) · [Leaflet](https://leafletjs.com) (BSD 2) · מפות © [OpenStreetMap](https://www.openstreetmap.org/copyright) · גופנים [Heebo](https://fonts.google.com/specimen/Heebo) (SIL OFL) · העיצוב מבוסס על [Nestly](https://github.com/NoyaAdivi/nestly)
 </details>
 
 <div dir="rtl">
