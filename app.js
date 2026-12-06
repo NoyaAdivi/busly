@@ -163,7 +163,7 @@
 
   window.APP = {
     id: 'busly', name: 'Busly', repo: 'busly', sync: 'local',
-    sub: ['מתי האוטובוס מגיע, באמת', 'When the bus really comes'],
+    sub: ['מתי האוטובוס מגיע', 'When the bus comes'],
     title: ['Busly · מתי האוטובוס שלי מגיע, באמת', 'Busly · When is my bus really coming'],
     desc: ['Busly: זמני הגעה אמיתיים של אוטובוסים לפי מיקום חי, והתראת "לצאת עכשיו" לפי זמן ההליכה שלך לתחנה.', 'Busly: real bus arrival times from live GPS, and a "leave now" alert based on your walking time to the stop.'],
     tagline: ['זמני הגעה אמיתיים, והתראה מתי לצאת מהבית', 'Real arrival times, and an alert for when to leave home'],
