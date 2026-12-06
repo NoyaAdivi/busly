@@ -184,7 +184,7 @@ busly/
 <details dir="rtl">
 <summary><b>🙏 קרדיטים</b></summary>
 
-[Open Bus Stride API](https://open-bus-stride-api.hasadna.org.il/docs) של [הסדנא לידע ציבורי](https://www.hasadna.org.il) · [Leaflet](https://leafletjs.com) (BSD 2) · מפות © [OpenStreetMap](https://www.openstreetmap.org/copyright) · גופנים [Heebo](https://fonts.google.com/specimen/Heebo) (SIL OFL) · העיצוב מבוסס על [Nestly](https://github.com/NoyaAdivi/nestly)
+[Open Bus Stride API](https://open-bus-stride-api.hasadna.org.il/docs) של [הסדנא לידע ציבורי](https://www.hasadna.org.il) · [Leaflet](https://leafletjs.com) (BSD 2) · מפות © [OpenStreetMap](https://www.openstreetmap.org/copyright) · גופנים [Rubik](https://fonts.google.com/specimen/Rubik) ו־[Varela Round](https://fonts.google.com/specimen/Varela+Round) (SIL OFL) · העיצוב מבוסס על [Nestly](https://github.com/NoyaAdivi/nestly)
 </details>
 
 <div dir="rtl">
