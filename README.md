@@ -93,7 +93,7 @@
     <td valign="top" width="33%">
       <p><b>♿ Accessible and pastel</b></p>
       <ul>
-        <li><a href="noya-kit.js"><b>A draggable accessibility button</b></a></li>
+        <li><a href="noya-kit.js"><b>A draggable accessibility button</b></a> in the site's own soft pastels</li>
         <li><b>Dark mode</b>, Hebrew and English</li>
         <li>Its own <a href="theme.css"><b>transit line design</b></a>: the menu is a bus line with stops, cards are station signs with a line color, and a bus drives to the stop while the sign counts down</li>
         <li>A <b>fixed menu</b> that stays in the same place on every page, with plain buttons for language, dark mode, help and FAQ</li>
