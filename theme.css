@@ -128,3 +128,35 @@ html[data-theme="dark"] body .nk-tab{background:#BCDCFF!important;color:#3A3345!
 
 /* polish: soft single-color buttons and readable text */
 .na-chip[aria-pressed=true]{background:#BCDCFF!important;color:#3A3345!important;border-color:transparent!important;box-shadow:0 6px 16px rgba(58,51,69,.12)!important}
+
+/* ===== Busly signature: a departure board ===== */
+body .hello.t-hello{grid-template-columns:1fr!important;grid-template-areas:"s" "d" "h" "p"!important;text-align:center;justify-items:center}
+body .hello.t-hello .t-scene{width:min(100%,720px)}
+body .stats{grid-template-columns:repeat(3,1fr)!important;perspective:900px}
+body .stats > .stat{grid-row:auto!important;grid-column:auto!important;border-top:7px solid #BCDCFF!important;border-radius:14px 14px 22px 22px!important;transform-origin:50% 0}
+body .stats > .stat:nth-child(2){border-top-color:#FFD9B3!important}
+body .stats > .stat:nth-child(3){border-top-color:#C9EEDB!important}
+body .card{border-inline-start:7px solid #BCDCFF!important;border-radius:12px 24px 24px 12px!important}
+#faq .na-item{border-radius:14px!important;border-inline-start:6px solid #BCDCFF!important}
+#faq .na-head{text-align:start!important}
+@media (prefers-reduced-motion:no-preference){
+ body .stats > .stat{animation:bs-flap .7s cubic-bezier(.2,.8,.2,1) both}
+ body .stats > .stat:nth-child(2){animation-delay:.12s} body .stats > .stat:nth-child(3){animation-delay:.24s}
+ @keyframes bs-flap{from{transform:rotateX(-85deg);opacity:0}to{transform:none;opacity:1}}
+}
+html.nk-still body .stats > .stat{animation:none!important}
+
+@media (max-width:640px){
+ body .stats{grid-template-columns:1fr 1fr!important}
+ body .stats > .ring-card{grid-column:1/-1!important}
+}
+@media (max-width:720px){
+ body .hello.t-hello,body .hello{grid-template-columns:1fr!important;grid-template-areas:"s" "d" "h" "p"!important;max-width:none}
+}
+body .hello.t-hello .date{justify-self:center!important}
+
+/* polish 2 */
+html:not([data-theme="dark"]) .na-eye,html:not([data-theme="dark"]) .na-tag{color:#1E5FA8!important}
+.to-top,.na-top{background:#D6EBFF!important;color:#1E5FA8!important;border-color:transparent!important}
+.foot-links button:hover,.foot-links a:hover{background:#D6EBFF!important;color:#102A4C!important}
+.foot-links button:focus,.foot-links button:focus-visible,.foot-links button:active,.foot-links a:focus{background:#D6EBFF!important;color:#102A4C!important}
