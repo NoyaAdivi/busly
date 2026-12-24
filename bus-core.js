@@ -35,7 +35,7 @@
   }
 
   /* ---------- network ---------- */
-  async function getJSON(path, params = {}, { timeout = 15000, signal } = {}) {
+  async function getJSON(path, params = {}, { timeout = 25000, signal } = {}) {
     const url = new URL(BASE + path);
     for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
     const ctl = new AbortController();
@@ -48,16 +48,20 @@
     } finally { clearTimeout(timer); }
   }
 
+  const DAY = 24 * 60 * MIN;
   const ymd = (d) => new Date(d).toISOString().slice(0, 10);
 
-  // A stop gets a new id every day in GTFS, so we take the last few days and use all of their ids
+  // A stop gets a new id every day in GTFS, so we take the last few days and use all of their ids.
+  // The ids from a week ago are kept too, for days when today's timetable is not online yet
   async function findStop(code, now = Date.now()) {
     const rows = await getJSON('/gtfs_stops/list', {
-      code, date_from: ymd(now - 3 * 24 * 60 * MIN), order_by: 'date desc', limit: 4,
+      code, date_from: ymd(now - 8 * DAY), order_by: 'date desc', limit: 60,
     });
     if (!rows.length) return null;
-    const s = rows[0];
-    return { code: s.code, name: s.name, city: s.city, lat: s.lat, lon: s.lon, ids: rows.map((r) => r.id), date: s.date };
+    const s = rows[0], recent = ymd(now - 3 * DAY), week = [ymd(now - 8 * DAY), ymd(now - 7 * DAY)];
+    const ids = rows.filter((r) => r.date >= recent).slice(0, 12).map((r) => r.id);
+    const weekIds = rows.filter((r) => week.includes(r.date)).map((r) => r.id);
+    return { code: s.code, name: s.name, city: s.city, lat: s.lat, lon: s.lon, ids, weekIds, date: s.date };
   }
 
   function toRide(r) {
@@ -74,35 +78,59 @@
     };
   }
 
-  async function plannedRides(stop, now = Date.now()) {
+  async function ridesBetween(ids, from, to) {
+    if (!ids || !ids.length) return [];
     const rows = await getJSON('/gtfs_ride_stops/list', {
-      gtfs_stop_ids: stop.ids.join(','),
-      arrival_time_from: new Date(now - 20 * MIN).toISOString(),
-      arrival_time_to: new Date(now + 120 * MIN).toISOString(),
+      gtfs_stop_ids: ids.join(','),
+      arrival_time_from: new Date(from).toISOString(),
+      arrival_time_to: new Date(to).toISOString(),
       order_by: 'arrival_time asc', limit: 120,
     }, { timeout: 25000 });
     const seen = new Set();
     return rows.map(toRide).filter((r) => (seen.has(r.rideId) ? false : seen.add(r.rideId)));
   }
 
-  // latest position of every bus on these lines in the last few minutes
-  async function liveVehicles(lineRefs, now = Date.now(), pool = 4) {
-    const out = [], queue = [...new Set(lineRefs)].filter(Boolean);
-    async function worker() {
-      while (queue.length) {
-        const ref = queue.shift();
-        try {
-          const rows = await getJSON('/siri_vehicle_locations/list', {
-            siri_routes__line_ref: ref,
-            recorded_at_time_from: new Date(now - 10 * MIN).toISOString(),
-            order_by: 'recorded_at_time desc', limit: 200,
-          });
-          out.push(...latestPerRide(rows));
-        } catch (e) { /* one line failing should not hide the others */ }
+  // same clock time, `days` later (safe when the clocks change in between)
+  function addDays(t, days) { const d = new Date(t); d.setDate(d.getDate() + days); return d.getTime(); }
+
+  async function plannedRides(stop, now = Date.now()) {
+    const from = now - 20 * MIN, to = now + 120 * MIN;
+    const today = await ridesBetween(stop.ids, from, to);
+    if (stop.date >= ymd(now)) return today;
+    // today's timetable is not online yet: use the same weekday last week
+    const have = new Set(today.map((r) => r.lineRef + '|' + r.start));
+    const week = (await ridesBetween(stop.weekIds, addDays(from, -7), addDays(to, -7)))
+      .map((r) => ({ ...r, rideId: 'w' + r.rideId, planned: addDays(r.planned, 7), start: addDays(r.start, 7), lastWeek: true }))
+      .filter((r) => !have.has(r.lineRef + '|' + r.start));
+    return [...today, ...week].sort((a, b) => a.planned - b.planned);
+  }
+
+  // Latest position of every bus on these lines, within a few km of the stop.
+  // One request by snapshot (the server saves one a minute); asking line by line is far too slow
+  let lastBox = { key: '', rows: [] };
+  async function liveVehicles(stop, lineRefs, now = Date.now()) {
+    const want = new Set(lineRefs.filter(Boolean).map(String));
+    if (!want.size) return [];
+    try {
+      const snaps = await getJSON('/siri_snapshots/list', { order_by: 'id desc', limit: 5 });
+      const snap = snaps.find((x) => x.etl_status === 'loaded');
+      if (!snap) return [];
+      const key = snap.id + '|' + stop.code;
+      if (lastBox.key !== key) {
+        const rows = await getJSON('/siri_vehicle_locations/list', {
+          siri_snapshot_ids: snap.id,
+          lat__greater_or_equal: (stop.lat - 0.07).toFixed(4), lat__lower_or_equal: (stop.lat + 0.07).toFixed(4),
+          lon__greater_or_equal: (stop.lon - 0.08).toFixed(4), lon__lower_or_equal: (stop.lon + 0.08).toFixed(4),
+          limit: 3000,
+        });
+        lastBox = { key, rows };
       }
-    }
-    await Promise.all(Array.from({ length: pool }, worker));
-    return out;
+      const mine = lastBox.rows.filter((r) => {
+        const at = Date.parse(r.recorded_at_time);
+        return want.has(String(r.siri_route__line_ref)) && at > now - 20 * MIN && at < now + 5 * MIN;
+      });
+      return latestPerRide(mine);
+    } catch (e) { return []; /* no GPS right now: the timetable still shows */ }
   }
 
   function latestPerRide(rows) {
@@ -137,6 +165,7 @@
     if (remaining < -150) return { passed: true };
     const meters = Math.max(0, remaining);
     let eta = veh.at + (meters / busSpeed(meters)) * 1000;
+    if (eta < now - 2 * MIN && now - veh.at > 5 * MIN) return { passed: true }; // old position, the bus is gone by now
     if (eta < now) eta = meters < 250 ? now : now + 30 * 1000;
     return { passed: false, eta, remaining: meters, age: Math.max(0, Math.round((now - veh.at) / 1000)) };
   }
@@ -216,7 +245,7 @@
 
   /* ---------- demo data (so everything can be tried any time, even offline) ---------- */
   function demo(now = Date.now()) {
-    const stop = { code: 21471, name: 'דיזנגוף סנטר', city: 'תל אביב יפו', lat: 32.0754, lon: 34.7752, ids: [0], demo: true };
+    const stop = { code: 20784, name: 'דיזנגוף סנטר', city: 'תל אביב יפו', lat: 32.0754, lon: 34.7752, ids: [0], demo: true };
     const lines = [
       ['5', 'מסוף רידינג, תל אביב יפו', 'דן', 6, true, 1], ['61', 'ת. רכבת סבידור מרכז, תל אביב יפו', 'דן', 8, true, 3],
       ['72', 'מסוף רידינג, תל אביב יפו', 'דן', 11, false, 0], ['5', 'מסוף רידינג, תל אביב יפו', 'דן', 14, true, -1],

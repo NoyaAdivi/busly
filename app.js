@@ -29,7 +29,7 @@
   async function load() {
     if (!stop || stop.demo) return;
     const now = Date.now(), rides = await B().plannedRides(stop, now);
-    const veh = await B().liveVehicles(rides.slice(0, 40).map(r => r.lineRef), now);
+    const veh = await B().liveVehicles(stop, rides.map(r => r.lineRef), now);
     rows = B().board(rides, veh, stop, now); updated = Date.now(); offline = false;
     try { K().store.set('cache:' + stop.code, { stop, rides: rides.filter(r => r.planned > now - 3e5).slice(0, 80), at: now }); } catch {}
   }
@@ -90,7 +90,7 @@
         <button class="stat s-shop" data-go="near"><span class="n">⭐ ${favs.length}</span><span class="l">${L('תחנות שמורות', 'Saved stops')}</span></button>
         <button class="stat s-pts" data-go="alarms"><span class="n">⏰ ${alarms.filter(a => !a.fired).length}</span><span class="l">${nextA ? L(`יוצאים ב־${new Date(nextA.at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}`, `Leave at ${new Date(nextA.at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`) : L('התראות יציאה', 'Leave alerts')}</span></button></div>
       <form class="card" data-form="code"><div class="card-h"><h2>🚏 ${L('מספר תחנה', 'Stop number')}</h2><button type="button" class="link-btn" data-go="near">📍 ${L('תחנות לידי', 'Stops near me')}</button></div>
-        <div class="add-bar" style="position:static;margin:0"><input name="code" inputmode="numeric" pattern="[0-9]{1,6}" required aria-label="${L('מספר התחנה', 'Stop number')}" placeholder="${L('המספר מהשלט בתחנה, למשל 21471', 'The number on the stop sign, e.g. 21471')}"><button class="btn primary">${L('הצגה', 'Show')} 🚌</button></div>
+        <div class="add-bar" style="position:static;margin:0"><input name="code" inputmode="numeric" pattern="[0-9]{1,6}" required aria-label="${L('מספר התחנה', 'Stop number')}" placeholder="${L('המספר מהשלט בתחנה, למשל 20784', 'The number on the stop sign, e.g. 20784')}"><button class="btn primary">${L('הצגה', 'Show')} 🚌</button></div>
         <p class="tag-tip" style="margin:10px 0 0">🧪 ${L('רוצים לראות איך זה נראה?', 'Want to see how it looks?')} <button type="button" class="link-btn" data-act="demo">${L('תחנה לדוגמה', 'Demo stop')}</button></p></form>
       <section class="card"><div class="card-h"><h2>⭐ ${L('התחנות שלי', 'My stops')}</h2></div>
         ${favs.length ? `<ul class="list">${favs.map(f => `<li class="item"><button class="i-main" data-act="open" data-code="${f.code}"><span class="t-emoji" aria-hidden="true">🚏</span><span class="t-txt"><b>${esc(f.name)}</b><span class="meta"><span>#${f.code}</span><span>${esc(f.city || '')}</span></span></span></button><button class="i-btn" data-act="unfav" data-code="${f.code}" aria-label="${L('הסרה מהשמורות', 'Remove from saved')}: ${esc(f.name)}">🗑️</button></li>`).join('')}</ul>`
@@ -110,12 +110,13 @@
           <button class="pill walk" data-act="walk">🚶 ${L(`${w} דק׳ הליכה`, `${w} min walk`)} ✏️</button></div>
         ${lines.length > 1 ? chips('line', [['all', L('כל הקווים', 'All lines')], ...lines.map(l => [l, `🚌 ${esc(l)}`])], line, 'scroll') : ''}
         ${list.length ? `<ul class="list arrivals">${list.map((r, i) => { const s = B().status(r, w, set.buffer), al = alarms.find(a => a.line === r.line && Math.abs(a.eta - r.eta) < 6e4 * 3 && !a.fired); return `<li class="item arr ${s.kind}" style="--i:${i}">
-          ${lineBadge(r.line)}<span class="t-txt grow"><b>${esc(r.dest || '')}</b><span class="meta">${r.live ? `<span class="mint-t"><span class="live-dot"></span> ${L('לפי GPS', 'GPS live')}</span>` : `<span>🕒 ${L('לפי לוח זמנים', 'Timetable')}</span>`}${r.live && r.delay ? `<span class="${r.delay > 0 ? 'due-late' : 'mint-t'}">${r.delay > 0 ? L(`מאחר ${r.delay} דק׳`, `${r.delay} min late`) : L(`מקדים ${-r.delay} דק׳`, `${-r.delay} min early`)}</span>` : ''}${r.agency ? `<span>${esc(r.agency)}</span>` : ''}</span>
+          ${lineBadge(r.line)}<span class="t-txt grow"><b>${esc(r.dest || '')}</b><span class="meta">${r.live ? `<span class="mint-t"><span class="live-dot"></span> ${r.age > 180 ? L(`GPS מלפני ${Math.round(r.age / 60)} דק׳`, `GPS ${Math.round(r.age / 60)} min ago`) : L('לפי GPS', 'GPS live')}</span>` : `<span>🕒 ${L('לפי לוח זמנים', 'Timetable')}</span>`}${r.live && r.delay ? `<span class="${r.delay > 0 ? 'due-late' : 'mint-t'}">${r.delay > 0 ? L(`מאחר ${r.delay} דק׳`, `${r.delay} min late`) : L(`מקדים ${-r.delay} דק׳`, `${-r.delay} min early`)}</span>` : ''}${r.agency ? `<span>${esc(r.agency)}</span>` : ''}</span>
           <span class="leave">${s.kind === 'go' ? `🏃 ${L('לצאת עכשיו!', 'Leave now!')}` : s.kind === 'missed' ? `😕 ${L('לא נספיק', 'Too late')}` : `🚶 ${L(`יוצאים בעוד ${s.leave} דק׳`, `Leave in ${s.leave} min`)}`}</span></span>
           <span class="eta"><b>${s.arrive <= 0 ? L('מגיע', 'Now') : s.arrive}</b><small>${s.arrive <= 0 ? '' : L('דק׳', 'min')}</small></span>
           <button class="i-btn ${al ? 'on' : ''}" data-act="alarm" data-i="${rows.indexOf(r)}" ${s.kind === 'missed' ? 'disabled' : ''} aria-label="${al ? L('יש התראה', 'Alert set') : L('להזכיר לי לצאת', 'Remind me to leave')}: ${L('קו', 'line')} ${esc(r.line)}" title="${L('להזכיר לי לצאת', 'Remind me to leave')}">${al ? '⏰' : '🔔'}</button></li>`; }).join('')}</ul>`
           : `<div class="card empty"><span class="big">🌙</span>${L('אין אוטובוסים בשעתיים הקרובות בתחנה הזאת.', 'No buses in the next two hours at this stop.')}</div>`}
         <div id="map" class="map" aria-label="${L('מפה של התחנה והאוטובוסים בדרך', 'Map of the stop and buses on the way')}"></div>
+        ${rows.some(r => r.lastWeek) ? `<p class="foot-note">📅 ${L('לוח הזמנים של היום עוד לא פורסם, אז הזמנים המתוכננים הם מאותו יום בשבוע שעבר. ה־GPS הוא מהיום.', "Today's timetable is not online yet, so planned times come from the same day last week. GPS is from today.")}</p>` : ''}
         <p class="foot-note">${L('מקור: משרד התחבורה דרך Open Bus Stride API של הסדנא לידע ציבורי. ה־GPS מתעדכן כל דקה בערך.', 'Source: Ministry of Transport via the Public Knowledge Workshop Open Bus Stride API. GPS updates about every minute.')}</p>`;
     },
     after(root) { drawMap(root.querySelector('#map')); }
@@ -180,7 +181,7 @@
     onChip(g, v) { if (g === 'line') { line = v; K().refresh(); } },
     init() {
       favs = K().store.get('favs', []); set = K().store.get('set', set); alarms = K().store.get('alarms', []);
-      // a shared link like ?stop=21471 opens that stop straight away
+      // a shared link like ?stop=20784 opens that stop straight away
       const q = new URLSearchParams(location.search).get('stop');
       if (q && /^\d{1,6}$/.test(q)) { history.replaceState(null, '', location.pathname + '#stop'); openStop(+q); }
       else { const last = K().store.get('last', null); if (last) openStop(last, { quiet: true }); }
